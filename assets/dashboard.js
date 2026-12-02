@@ -5,6 +5,7 @@
    v13: arsip eviden: penanda duplikat, tombol Hapus (2 langkah) dan "Rapikan duplikat" · arsip berbentuk kartu di HP · data dashboard terkompres (gzip) sebelum dienkripsi.
    v14: tugas rutin "Evaluasi rekapitulasi CoC" dihentikan sejak 18 Nov 2026 (tidak dibuat, tidak ditampilkan, tidak dihitung).
    v15: unggah eviden & sinkron ke tracker dinonaktifkan (28 Nov 2026); arsip lama tetap bisa dibuka. Pengingat jadwal lewat ringkasan pagi.
+   v16: rutin CoC (MoM) dihentikan sejak 28 Nov 2026 (tidak dibuat, tidak ditampilkan, tidak dihitung); Weekly CR Kamis & Jumat tetap aktif dan cukup ditandai ✓ Selesai tanpa unggah eviden.
    Sumber data: data/tracker.enc.json (ekspor tracker claude.ai → tools/ekspor_tracker.py → tools/enkripsi-data.mjs).
    Semua teks dari data ditulis dengan textContent; tidak ada innerHTML berisi data. */
 (function () {
@@ -15,15 +16,18 @@
   var UPLOAD_OFF = true;   // v15: unggah eviden dinonaktifkan; arsip tetap bisa dibuka/diunduh
   var CAT = { mom: "MoM CoC", rekap: "Rekap CoC", cr: "Weekly CR", kpi: "KPI / RKM", dashboard: "Dashboard", lain: "Lainnya" };
   var ROUTINE = [
-    { key: "mom", title: "Evaluasi MoM CoC tiap bidang", sub: "Sen–Kam · skill MoM PLN", days: [0, 1, 2, 3] },
+    // dihentikan sejak 28 Nov 2026 (CoC tidak lagi diikuti; jadwal kalender & evaluasi otomatis dihapus)
+    { key: "mom", title: "Evaluasi MoM CoC tiap bidang", sub: "Sen–Kam · dihentikan sejak 28 Nov 2026", days: [0, 1, 2, 3], until: "2026-11-27" },
     // dihentikan sejak 18 Nov 2026: tugas rekap bertanggal setelah "until" tidak dibuat dan tidak ditampilkan
     { key: "rekap", title: "Evaluasi rekapitulasi CoC tiap bidang", sub: "Sen–Kam · dihentikan sejak 18 Nov 2026", days: [0, 1, 2, 3], until: "2026-11-17" },
-    { key: "cresppd", title: "Weekly CR ESPPD Re-Engineering + MoM", sub: "Kamis 09.00 · MoM paling lambat 16.00", days: [3] },
-    { key: "crlayanan", title: "Weekly CR Aplikasi Layanan GA + MoM", sub: "Jumat 09.30 · MoM paling lambat 16.00", days: [4] }
+    { key: "cresppd", title: "Weekly CR ESPPD Re-Engineering + MoM", sub: "Kamis 09.00 · ✓ Selesai paling lambat 16.00 · tanpa unggah eviden", days: [3] },
+    { key: "crlayanan", title: "Weekly CR Aplikasi Layanan GA + MoM", sub: "Jumat 09.30 · ✓ Selesai paling lambat 16.00 · tanpa unggah eviden", days: [4] }
   ];
   var DAYS = ["Sen", "Sel", "Rab", "Kam", "Jum"];
   function aktif(r, d) { return !r.until || d <= r.until; }
   function rutinOf(key) { return ROUTINE.filter(function (r) { return r.key === key; })[0]; }
+  function cocAktif(d) { return aktif(rutinOf("mom"), d); }
+  var COC_STOP = "Rutin CoC dihentikan sejak 28 Nov 2026";
   var ST = [
     { k: "Selesai", v: "--st-selesai", i: "--ink-selesai" }, { k: "Maju", v: "--st-maju", i: "--ink-maju" }, { k: "Sebagian", v: "--st-sebagian", i: "--ink-sebagian" },
     { k: "Tetap", v: "--st-tetap", i: "--ink-tetap" }, { k: "Mundur", v: "--st-mundur", i: "--ink-mundur" }, { k: "Tidak dilaporkan", v: "--st-td", i: "--ink-td" }, { k: "Baru", v: "--st-baru", i: "--ink-baru" }
@@ -164,7 +168,7 @@
     $("#kLateSub").textContent = lateTasks.length ? "tertua: " + lateTasks.sort(function (a, b) { return a.due.localeCompare(b.due); })[0].title.slice(0, 60) : "semua tugas sesuai tenggat";
     var ci = cocIdx(ws), ciPrev = cocIdx(addD(ws, -7));
     $("#kCoc").textContent = ci ? ci.pct + "%" : "n/a";
-    $("#kCocSub").textContent = ci ? ci.maju + " ÷ " + ci.lama + " komitmen lama Selesai/Maju · " + ci.n + " bidang" : "Belum ada eviden CoC minggu ini";
+    $("#kCocSub").textContent = ci ? ci.maju + " ÷ " + ci.lama + " komitmen lama Selesai/Maju · " + ci.n + " bidang" : cocAktif(ws) ? "Belum ada eviden CoC minggu ini" : COC_STOP;
     delta($("#kCocDl"), ci && ci.pct, ciPrev && ciPrev.pct);
     var cw = cocWeek();
     var ym = TODAY.slice(0, 7), k = D.kpi[ym], kv = $("#kKpi");
@@ -294,8 +298,9 @@
       if (!r) return { nama: nama, sub: tot ? tot + " terjadwal minggu ini · belum ada yang jatuh tempo" : "tidak ada jadwal minggu ini", pct: null, nilai: "–", tgtTxt: target + "%", st: ["s-hold", "Belum dinilai"] };
       return { nama: nama, sub: r.ok + " dari " + r.n + " jatuh tempo selesai tepat waktu · " + tot + " terjadwal minggu ini" + (sisa ? sisa : ""), pct: r.pct, target: target, nilai: r.pct + "%", tgtTxt: (target === 100 ? "" : "≥ ") + target + "%", st: r.pct >= target ? ["s-done", "Sesuai target"] : ["s-late", "Di bawah target"] };
     }
-    rows.push(rateRow("Rutin CoC tepat waktu", wk.filter(isRutinCoc), TARGET.rutin));
-    rows.push(rateRow("MoM Weekly CR ≤ 16.00", wk.filter(isMomCr), TARGET.mom));
+    var rc = wk.filter(isRutinCoc);
+    if (rc.length || cocAktif(ws)) rows.push(rateRow("Rutin CoC tepat waktu", rc, TARGET.rutin));
+    rows.push(rateRow("Weekly CR selesai ≤ 16.00", wk.filter(isMomCr), TARGET.mom));
     rows.push(rateRow("Semua tugas tepat waktu", wk, TARGET.tepat));
     var hp = wk.filter(function (t) { return t.prio === "tinggi"; }), hd = hp.filter(function (t) { return t.status === "done"; }).length, hdue = judged(hp).length;
     rows.push(hp.length ? { nama: "Prioritas tinggi selesai", sub: hd + " dari " + hp.length + " tugas prioritas tinggi minggu ini · " + hdue + " sudah jatuh tempo", pct: Math.round(hd / hp.length * 100), target: TARGET.prio, nilai: hd + "/" + hp.length, tgtTxt: "semua sebelum Jumat 16.00", st: hd === hp.length ? ["s-done", "Tercapai"] : hd >= hdue ? ["s-ok", "On track"] : ["s-late", "Perlu percepatan"] } : { nama: "Prioritas tinggi selesai", sub: "tidak ada tugas prioritas tinggi minggu ini", pct: null, nilai: "–", tgtTxt: "100%", st: ["s-hold", "Belum dinilai"] });
@@ -324,7 +329,7 @@
     });
     if (!tlist.length) { var te0 = el("div", "empty", "Tidak ada tugas bertenggat hari ini."); te0.setAttribute("role", "listitem"); tl.appendChild(te0); }
     if (tlist.length > TLN) { var mo = el("a", "more", "+" + (tlist.length - TLN) + " tugas lain di Daftar tugas →"), mw = el("div"); mw.setAttribute("role", "listitem"); mo.href = "#tugas"; mo.addEventListener("click", function () { filter = "today"; renderList(); }); mw.appendChild(mo); tl.appendChild(mw); }
-    [[tdd.length + "/" + td.length, "tugas hari ini selesai"], [open.length ? (open[0].time || "–") : "✓", open.length ? "tenggat berikut (WIB)" : "tidak ada yang tersisa"], [String(td.filter(function (t) { return t.status === "done" && t.viaEviden; }).length), "selesai lewat eviden"]].forEach(function (x) { var d = el("div", "kst"); d.appendChild(el("b", null, x[0])); d.appendChild(el("span", null, x[1])); hs.appendChild(d); });
+    [[tdd.length + "/" + td.length, "tugas hari ini selesai"], [open.length ? (open[0].time || "–") : "✓", open.length ? "tenggat berikut (WIB)" : "tidak ada yang tersisa"], [String(td.filter(function (t) { return t.status === "done" && (t.viaAksi || t.viaDashboard); }).length), "selesai lewat ✓ dashboard"]].forEach(function (x) { var d = el("div", "kst"); d.appendChild(el("b", null, x[0])); d.appendChild(el("span", null, x[1])); hs.appendChild(d); });
 
     // beban 10 hari kerja ke depan
     var days = [], d = TODAY; if ([0, 6].indexOf(P(d).getUTCDay()) >= 0) d = nextWork(d);
@@ -543,12 +548,17 @@
       else if (tundaAg && !ups.length) { var ke = away ? mt.due : ag.ke; card.appendChild(el("h3", null, "Ditunda ke " + (ke ? shortD(ke) : "tanggal lain"))); card.appendChild(el("p", "muted", ((away && mt.jadwal && mt.jadwal.alasan) || (ag && ag.alasan)) || "Tanpa alasan tercatat.")); card.appendChild(el("p", "ev-wait", "Unggah eviden dengan tanggal " + (ke ? shortD(ke) : "pengganti") + " atau tanggal ini; keduanya tertaut ke rapat yang sama.")); }
       else if (c) cardBody(card, c, d, ups);
       else if (ups.length) upCard(card, ups);
+      else if (!cocAktif(d)) {
+        card.appendChild(el("h3", null, "Tidak dijadwalkan"));
+        card.appendChild(el("p", "muted", COC_STOP + "."));
+      }
       else {
         card.appendChild(el("h3", null, "Belum ada eviden"));
         card.appendChild(el("p", "muted", d > TODAY ? "Jadwal CoC mendatang." : (aktif(rutinOf("rekap"), d) ? "MoM dan rekap belum masuk tracker." : "MoM belum masuk tracker.")));
       }
       ins.forEach(function (x) { var u = D.tasks[x]; if (u) card.appendChild(el("p", "ev-sub", "CoC pengganti dari " + shortD(u.ditundaDari) + " juga jatuh hari ini" + (u.jadwal && u.jadwal.alasan ? " (" + u.jadwal.alasan + ")" : "") + ".")); });
       var ea = el("div", "ev-act");
+      if (!cocAktif(d) && !mt && !bt && !ins.length) { grid.appendChild(card); continue; }
       if (!bt) { taskBtn(taskOf(mid), ea, away ? "MoM (" + fmt(mt.due, { weekday: "short", day: "numeric" }) + ")" : "MoM"); taskBtn(taskOf("rekap-" + d), ea, away ? "Rekap (" + fmt(mt.due, { weekday: "short", day: "numeric" }) + ")" : "Rekap"); }
       ins.forEach(function (x) { taskBtn(taskOf(x), ea, "MoM pengganti"); taskBtn(taskOf(x.replace(/^mom-/, "rekap-")), ea, "Rekap pengganti"); });
       jadwalBtn(mid, ea, false, "Tunda/Batal CoC");
