@@ -10,9 +10,9 @@ Dashboard pribadi Officer Strategi & Evaluasi DIV GA, di-host di GitHub Pages. D
 | `#kalender` | Agenda 14 hari dari Google Calendar (rapat CR, tenggat MoM, milestone CR, rutin) dengan status tugas terkait; daftar tugas yang belum ada di kalender + tombol **+ Google Calendar** |
 | `#eviden` | Unggah eviden (dienkripsi di browser, disimpan ke `eviden/`), arsip eviden (buka/unduh), koneksi GitHub, perbarui data dashboard dari file |
 | `#ringkasan` | CR terlambat + narasi otomatis; 4 KPI (progres tugas minggu ini, tugas lewat tenggat, indeks kemajuan CoC, status KPI 4b bulan berjalan); grafik progres CR; agenda 14 hari; komposisi status komitmen CoC; item Reengineering per laporan KPI 4b |
-| `#rutin` | Matriks rutin Sen–Jum (MoM/Rekap CoC, weekly CR) + tren 4 minggu |
+| `#rutin` | Matriks rutin: Weekly CR Kamis (ESPPD Re-Engineering 09.00) & Jumat (Aplikasi Layanan GA 09.30), cukup ditandai ✓ Selesai tanpa unggah eviden + tren 4 minggu. Rutin MoM/Rekap CoC dihentikan sejak 28 Nov 2026 (rekap sejak 18 Nov) |
 | `#cr` | Daftar CR: progres, milestone berikut, status jadwal, milestone, isu & sumber |
-| `#coc` | Kartu CoC Sen–Kam + rincian komitmen, catatan evaluasi |
+| `#coc` | Arsip kartu CoC Sen–Kam sampai 27 Nov 2026 + rincian komitmen, catatan evaluasi (rutin CoC dihentikan sejak 28 Nov 2026) |
 | `#kpi` | Eviden KPI 4b: tepat waktu/terlambat/proses, Managed Service & Reengineering, catatan |
 | `#tugas` | Daftar tugas: hari ini / minggu ini / terlambat / aktif / selesai |
 
